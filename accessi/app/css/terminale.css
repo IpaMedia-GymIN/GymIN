@@ -90,3 +90,9 @@ body.setup-attivo{cursor:auto;user-select:auto}
 .avviso-tornello b{font-size:4vh}
 .avviso-tornello span{font-size:2.2vh;opacity:.9}
 .avviso-tornello .btn{margin-top:.6vh;background:#fff;color:#c0362c;border:0;font-weight:700;font-size:2.4vh;padding:1vh 3vh;border-radius:999px;cursor:pointer}
+/* pulsante Ricarica in alto a destra: rilegge impostazioni e scarica l'ultima versione (token e Shelly restano salvati nel browser) */
+.ricarica{position:fixed;top:1.2vh;right:1.2vw;z-index:22;width:5.5vh;height:5.5vh;min-width:40px;min-height:40px;display:grid;place-items:center;padding:0;border:1px solid rgba(255,255,255,.12);border-radius:50%;background:rgba(255,255,255,.06);color:#aeb6c4;cursor:pointer;opacity:.7}
+.ricarica:active{opacity:1;background:rgba(255,255,255,.16)}
+.ricarica svg{width:55%;height:55%}
+.ricarica.gira svg{animation:ricarica-gira .9s linear infinite}
+@keyframes ricarica-gira{to{transform:rotate(360deg)}}
