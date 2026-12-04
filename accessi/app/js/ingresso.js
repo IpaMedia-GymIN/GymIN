@@ -148,6 +148,27 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     if (vista === 'attesa' || vista === 'nonsync') location.reload();
   });
 }
+// pulsante Ricarica: cerca subito una nuova versione (il service worker è cache-first), poi ricarica.
+// Token, Shelly e fotocamera sono in localStorage: il ricaricamento non li perde.
+$('#ricarica')?.addEventListener('click', async (ev) => {
+  const btn = ev.currentTarget;
+  btn.blur();                                   // il focus torna al lettore di tessere
+  if (btn.classList.contains('gira')) return;
+  btn.classList.add('gira');
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration?.('../');
+    if (reg) {
+      await Promise.race([reg.update(), new Promise((r) => setTimeout(r, 5000))]);
+      const nuovo = reg.installing || reg.waiting;
+      // nuova versione in arrivo: attende che si attivi (poi ricarica), al massimo 15 s
+      if (nuovo) await new Promise((r) => {
+        const t = setTimeout(r, 15000);
+        nuovo.addEventListener('statechange', () => { if (nuovo.state === 'activated' || nuovo.state === 'redundant') { clearTimeout(t); r(); } });
+      });
+    }
+  } catch { /* offline o SW non disponibile: ricarica comunque dalla cache */ }
+  location.reload();
+});
 navigator.storage?.persist?.().then((ok) => { if (!ok) console.warn('Storage persistente non concesso dal browser'); }).catch(() => {});
 
 // ---------------------------------------------------------------------------
