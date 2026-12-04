@@ -11,7 +11,7 @@
 // opzionale ALLOWED_ORIGINS. SUPABASE_URL e SUPABASE_ANON_KEY sono forniti da Supabase.
 // Deploy: supabase functions deploy send-mail
 
-const ORIGINI = (Deno.env.get("ALLOWED_ORIGINS") || "https://loriscuba.github.io,http://localhost:5173")
+const ORIGINI = (Deno.env.get("ALLOWED_ORIGINS") || "https://ipamedia-gymin.github.io,http://localhost:5173")
   .split(",").map((o) => o.trim()).filter(Boolean);
 
 const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
