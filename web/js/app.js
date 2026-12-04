@@ -1500,6 +1500,45 @@ const AGGIORNA_MS = 20000;
 let ultimoLogId = null;
 let aggiornando = false;
 let timerAggiorna = null;
+let ultimoAccId = null;
+
+// ---------- pop-up "Ingresso rifiutato" ----------
+// Quando dal controllo periodico arrivano nuove righe negate in accessi_log, mostra a chi è
+// collegato nome del socio, ora e motivo (già salvati dal terminale in motivo_codice/motivo).
+const MOTIVI_RIFIUTO = {
+  ingressi_esauriti: 'Ingressi finiti',
+  scaduto: 'Abbonamento scaduto',
+  nessun_abbonamento: 'Nessun abbonamento attivo',
+  non_ancora_attivo: 'Abbonamento non ancora attivo',
+  tessera_sconosciuta: 'Tessera non riconosciuta',
+  qr_gia_usato: 'QR già usato',
+};
+const RIFIUTO_MAX_MIN = 15;   // righe offline sincronizzate dopo: niente pop-up per rifiuti vecchi
+async function mostraIngressiRifiutati(supa, dopoId) {
+  const { data, error } = await supa.from('accessi_log')
+    .select('id, codice, motivo_codice, motivo, ts_terminale, ts_server, soci(nome, cognome)')
+    .gt('id', dopoId).eq('esito', 'negato').order('id', { ascending: true }).limit(10);
+  if (error || !data?.length) return;
+  const limite = Date.now() - RIFIUTO_MAX_MIN * 60000;
+  const righe = data.filter((r) => new Date(r.ts_terminale || r.ts_server).getTime() >= limite);
+  if (!righe.length) return;
+  const corpo = $('#rifiuto-body');
+  const html = righe.map((r) => {
+    const titolo = MOTIVI_RIFIUTO[r.motivo_codice] || r.motivo || 'Motivo non indicato';
+    const dettaglio = r.motivo && r.motivo !== titolo ? r.motivo : '';
+    const chi = r.soci ? `${r.soci.nome || ''} ${r.soci.cognome || ''}`.trim() : `Tessera ${r.codice}`;
+    const ora = new Date(r.ts_terminale || r.ts_server).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    return `<div class="rifiuto-item"><div class="motivo">${esc(titolo)}</div><div class="chi">${esc(chi)}</div>
+      <span>Ore ${esc(ora)}${dettaglio ? ' · ' + esc(dettaglio) : ''}</span></div>`;
+  }).join('');
+  if (corpo && !$('#modal-rifiuto').hidden) { corpo.insertAdjacentHTML('afterbegin', html); return; }   // pop-up già aperto: aggiunge in cima
+  $('#modal-rifiuto .modal').innerHTML = `
+    <div class="mhead"><div><h3>Ingresso rifiutato</h3><div class="msub">Il terminale non ha aperto il tornello</div></div>
+      <button type="button" class="xbtn" data-close="modal-rifiuto">×</button></div>
+    <div class="mbody" id="rifiuto-body">${html}</div>
+    <div class="mfoot"><button type="button" class="btn-primary" data-close="modal-rifiuto">Ok, ho visto</button></div>`;
+  openModal('modal-rifiuto');
+}
 function avviaAggiornamentoAutomatico() {
   controllaNuoviIngressi();
   if (timerAggiorna) return;                           // un solo timer anche se l'avvio si ripete (nuovo login)
@@ -1516,6 +1555,8 @@ async function controllaNuoviIngressi() {
       return error ? 0 : (data[0]?.id ?? 0);
     };
     const [acc, imp] = await Promise.all([ultimoId('accessi_log'), ultimoId('import_log')]);
+    if (ultimoAccId !== null && acc > ultimoAccId) mostraIngressiRifiutati(supa, ultimoAccId).catch((e) => console.error(errMsg(e)));
+    ultimoAccId = acc;
     const id = `${acc}|${imp}`;
     const cambiato = ultimoLogId !== null && id !== ultimoLogId;
     ultimoLogId = id;
