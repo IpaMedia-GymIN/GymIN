@@ -3,7 +3,7 @@
 -- accessi/app/js/esito.js, casi condivisi in accessi/test/casi-esito.json).
 -- Priorità: abbonamento a tempo valido (non consuma), poi il carnet più vecchio con ingressi residui.
 create or replace function accessi_decidi(p_abbonamenti jsonb, p_oggi date) returns jsonb
-language plpgsql immutable as $$
+language plpgsql immutable set search_path = public as $$
 declare
   a jsonb;
   d date;
