@@ -104,7 +104,8 @@ async function loadSupabase(supa) {
   for (const a of abb) {
     if (a.stato === 'archiviato') continue;
     const cur = lastBySocio[a.socio_id];
-    if (!cur || new Date(a.data_scadenza) > new Date(cur.data_scadenza)) lastBySocio[a.socio_id] = a;
+    // a parità (carnet tutti "senza scadenza") vince il più recente
+    if (!cur || a.data_scadenza > cur.data_scadenza || (a.data_scadenza === cur.data_scadenza && a.data_inizio >= cur.data_inizio)) lastBySocio[a.socio_id] = a;
   }
 
   const members = soci.map((s, i) => {

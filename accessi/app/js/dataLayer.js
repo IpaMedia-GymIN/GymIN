@@ -328,7 +328,7 @@ export function creaDataLayerGestione(supa) {
       const oggi = oggiRoma();
       const abbs = await tutte(() => supa.from('abbonamenti')
         .select('id,socio_id,data_inizio,data_scadenza,entrate_residue,stato,piano:piani(nome,entrate)')
-        .gte('data_scadenza', oggi).neq('stato', 'archiviato'));
+        .or(`data_scadenza.gte.${oggi},entrate_residue.gt.0`).neq('stato', 'archiviato'));
       const conTessera = new Set(tessere.filter((t) => t.attiva).map((t) => t.socio_id));
       const perSocio = new Map();
       for (const a of abbs) perSocio.set(a.socio_id, [...(perSocio.get(a.socio_id) || []), abbonamentoPerRegole(a)]);
