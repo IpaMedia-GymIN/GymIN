@@ -942,7 +942,7 @@ function openScheda(sid) {
       <div id="scheda-privacy">${schedaPrivacyHtml(m, null)}</div></div>
     </div>
     <div class="mfoot" style="justify-content:space-between;align-items:center">
-      <div style="display:flex;gap:8px"><button type="button" class="btn-ghost" data-close="modal-scheda">Chiudi</button><button type="button" class="btn-ghost" data-tessera="${m.sid}">Associa tessera</button>${qrAttivo ? `<button type="button" class="btn-ghost" data-qr="${m.sid}" title="Invia via email il QR personale da mostrare alla fotocamera del terminale">Invia QR d'ingresso</button>` : ''}</div>
+      <div style="display:flex;gap:8px"><button type="button" class="btn-ghost" data-close="modal-scheda">Chiudi</button><button type="button" class="btn-ghost" data-tessera="${m.sid}">Associa tessera</button>${invioQrVisibile() ? `<button type="button" class="btn-ghost" data-qr="${m.sid}" title="Invia via email il QR personale da mostrare alla fotocamera del terminale">Invia QR d'ingresso</button>` : ''}</div>
       <div class="actions-cell">${actionIcons(m)}</div>
     </div>`;
   openModal('modal-scheda');
@@ -1992,6 +1992,8 @@ async function salvaReportOra() {
 // app_impostazioni, chiave qr_ingresso: la leggono accessi_esegui, terminale_snapshot e terminale_ping
 // (migration qr_interruttore). Spento: nella scheda socio sparisce "Invia QR d'ingresso".
 let qrAttivo = true;
+// "Invia QR d'ingresso" solo se il QR è attivo e la fotocamera del terminale non è Spenta.
+const invioQrVisibile = () => qrAttivo && termImp.fotocamera !== 'off';
 async function caricaQrAttivo() {
   const supa = await getSupa();
   const { data, error } = await supa.from('app_impostazioni').select('valore').eq('chiave', 'qr_ingresso').maybeSingle();
@@ -2088,7 +2090,8 @@ async function setupUser() {
   utenteEmail = email;
   $('.nav[data-view="log"]').hidden = !admin;
   $('.nav[data-view="report"]').hidden = !admin;
-  if (admin) { contaReportNonLetti(); caricaReportOra().catch(() => {}); caricaTerminale().catch(() => {}); }
+  if (admin) { contaReportNonLetti(); caricaReportOra().catch(() => {}); }
+  caricaTerminale().catch(() => {});
   caricaQrAttivo().catch(() => {});
   $('#u-name').textContent = admin ? 'Admin' : (email.split('@')[0] || 'Utente');
   $('#u-role').textContent = admin ? 'Amministratore' : 'Staff';
