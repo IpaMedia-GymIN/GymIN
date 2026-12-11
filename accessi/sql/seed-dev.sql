@@ -51,10 +51,10 @@ begin
   -- 5 Andrea: nessun abbonamento
   insert into soci(nome,cognome,note) values ('Andrea','Colombo','DEMO-ACCESSI') returning id into s;
   insert into tessere(socio_id,codice) values (s,'SIM0000005');
-  -- 6 Chiara: scadenza + carnet (priorità alla scadenza, il carnet non si tocca)
+  -- 6 Chiara: carnet e poi open (conta l'ultimo creato: l'open, il carnet non si tocca)
   insert into soci(nome,cognome,note) values ('Chiara','Ricci','DEMO-ACCESSI') returning id into s;
   insert into abbonamenti(socio_id,piano_id,data_inizio,data_scadenza) values (s,p_mese,current_date-5,current_date+25);
-  insert into abbonamenti(socio_id,piano_id,data_inizio,data_scadenza,entrate_residue) values (s,p_c10,current_date-5,current_date+90,7);
+  insert into abbonamenti(socio_id,piano_id,data_inizio,data_scadenza,entrate_residue,creato_il) values (s,p_c10,current_date-6,current_date+90,7,now() - interval '1 day');
   insert into tessere(socio_id,codice) values (s,'SIM0000006');
   -- 7 Matteo: scade tra 3 giorni (verde + avviso)
   insert into soci(nome,cognome,note) values ('Matteo','Greco','DEMO-ACCESSI') returning id into s;
