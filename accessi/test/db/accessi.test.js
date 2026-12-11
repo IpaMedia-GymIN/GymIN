@@ -92,9 +92,16 @@ test('carnet: scala atomicamente fino a esaurimento', async () => {
   assert.equal(await residuo(s), 0);
 });
 
-test('priorità: con scadenza valida il carnet non viene toccato', async () => {
-  const s = await socio('Doppio', [{ piano: 'Carnet 10', da: -5, a: 60, residuo: 5 }, { piano: 'Open Mese', da: -5, a: 25 }], 'PRIO');
+test('priorità: conta l\'ultimo creato — carnet aggiunto a un open valido viene scalato', async () => {
+  const s = await socio('Doppio', [{ piano: 'Open Mese', da: -5, a: 25 }, { piano: 'Carnet 10', da: 0, a: 60, residuo: 5 }], 'PRIO');
   const r = await leggi('PRIO');
+  assert.equal(r.tipo, 'ingressi');
+  assert.equal((await q(`select entrate_residue from abbonamenti where socio_id=$1 and entrate_residue is not null`, [s]))[0].entrate_residue, 4);
+});
+
+test('priorità: open creato dopo il carnet, il carnet non viene toccato', async () => {
+  const s = await socio('Doppio2', [{ piano: 'Carnet 10', da: -5, a: 60, residuo: 5 }, { piano: 'Open Mese', da: -5, a: 25 }], 'PRIO2');
+  const r = await leggi('PRIO2');
   assert.equal(r.tipo, 'scadenza');
   assert.equal((await q(`select entrate_residue from abbonamenti where socio_id=$1 and entrate_residue is not null`, [s]))[0].entrate_residue, 5);
 });

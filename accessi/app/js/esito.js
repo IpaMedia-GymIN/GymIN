@@ -52,23 +52,24 @@ const fmtDO = new Intl.DateTimeFormat('it-IT', { timeZone: TZ, day: '2-digit', m
 /** gg/mm/aaaa hh:mm in Europe/Rome */
 export const fmtDataOra = (iso) => (iso ? fmtDO.format(new Date(iso)).replace(',', '') : '');
 
-const valido = (a, oggi) =>
-  a.data_inizio <= oggi && oggi <= a.data_scadenza && (a.tipo === 'scadenza' || (a.residuo ?? 0) > 0);
+// i carnet ('ingressi') non hanno scadenza: valgono finché hanno ingressi residui, date ignorate
+const valido = (a, oggi) => (a.tipo === 'ingressi'
+  ? (a.residuo ?? 0) > 0
+  : a.data_inizio <= oggi && oggi <= a.data_scadenza);
 
-// ordine di priorità: 'scadenza' prima (non consuma nulla, quella che dura di più),
-// poi 'ingressi' con la scadenza più vicina; a parità data_inizio e id
+// priorità: l'abbonamento valido creato per ULTIMO (creato_il), anche se è un carnet e c'è un open valido;
+// senza creato_il vale data_inizio più recente; a parità id
+const ts = (v) => (v ? Date.parse(v) : -Infinity);
 function confronta(a, b) {
-  if (a.tipo !== b.tipo) return a.tipo === 'scadenza' ? -1 : 1;
-  const ka = a.tipo === 'scadenza' ? -giorno(a.data_scadenza) : giorno(a.data_scadenza);
-  const kb = b.tipo === 'scadenza' ? -giorno(b.data_scadenza) : giorno(b.data_scadenza);
-  if (ka !== kb) return ka - kb;
-  if (a.data_inizio !== b.data_inizio) return a.data_inizio < b.data_inizio ? -1 : 1;
+  const ca = ts(a.creato_il), cb = ts(b.creato_il);
+  if (ca !== cb) return cb - ca;
+  if (a.data_inizio !== b.data_inizio) return a.data_inizio > b.data_inizio ? -1 : 1;
   return String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0;
 }
 
 /**
  * Decide l'esito sugli abbonamenti (non archiviati) di un socio.
- * @param {Array<{id, tipo:'scadenza'|'ingressi', piano, data_inizio, data_scadenza, residuo}>} abbonamenti
+ * @param {Array<{id, tipo:'scadenza'|'ingressi', piano, data_inizio, data_scadenza, creato_il, residuo}>} abbonamenti
  * @param {string} oggi 'YYYY-MM-DD'
  */
 export function decidiAbbonamenti(abbonamenti, oggi) {
@@ -76,17 +77,18 @@ export function decidiAbbonamenti(abbonamenti, oggi) {
   const validi = abbs.filter((a) => valido(a, oggi)).sort(confronta);
   if (validi.length) {
     const a = validi[0];
-    const n = a.tipo === 'ingressi' ? (a.residuo ?? 0) : null;
+    const carnet = a.tipo === 'ingressi';
+    const n = carnet ? (a.residuo ?? 0) : null;
     return {
       esito: 'ok', motivo_codice: null, motivo: null,
       abbonamento_id: a.id, tipo: a.tipo, piano: a.piano ?? null,
-      data_scadenza: a.data_scadenza, giorni_rimasti: diffGiorni(a.data_scadenza, oggi),
+      data_scadenza: carnet ? null : a.data_scadenza, giorni_rimasti: carnet ? null : diffGiorni(a.data_scadenza, oggi),
       residuo_prima: n, residuo_dopo: n === null ? null : n - 1,
     };
   }
   if (!abbs.length) return { esito: 'negato', motivo_codice: 'nessun_abbonamento', motivo: 'Nessun abbonamento' };
 
-  if (abbs.some((a) => a.tipo === 'ingressi' && a.data_inizio <= oggi && oggi <= a.data_scadenza && (a.residuo ?? 0) <= 0)) {
+  if (abbs.some((a) => a.tipo === 'ingressi')) {
     return { esito: 'negato', motivo_codice: 'ingressi_esauriti', motivo: 'Ingressi esauriti' };
   }
   const futuri = abbs.filter((a) => a.data_inizio > oggi).map((a) => a.data_inizio).sort();

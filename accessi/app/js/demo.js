@@ -17,7 +17,7 @@ export const TESSERE_TEST = [
 export const ALTRI_CASI = [
   { codice: 'SIM0000004', descr: 'Carnet esaurito' },
   { codice: 'SIM0000005', descr: 'Nessun abbonamento' },
-  { codice: 'SIM0000006', descr: 'Scadenza + carnet (priorità)' },
+  { codice: 'SIM0000006', descr: 'Carnet + open più recente (priorità)' },
   { codice: 'SIM0000007', descr: 'Scade tra 3 giorni' },
   { codice: 'SIM0000008', descr: 'Tessera disattivata' },
   { codice: 'SIM0000009', descr: 'Non ancora attivo' },
@@ -40,7 +40,7 @@ export function datiDemo(oggi = oggiRoma()) {
     a('a3', 's3', 'scadenza', 'Trimestrale', -100, -9),
     a('a4', 's4', 'ingressi', 'Carnet 5 ingressi', -20, 40, 0),
     a('a6a', 's6', 'scadenza', 'Open Mese', -5, 25),
-    a('a6b', 's6', 'ingressi', 'Carnet 10 ingressi', -5, 90, 7),
+    a('a6b', 's6', 'ingressi', 'Carnet 10 ingressi', -6, 90, 7),   // più vecchio dell'open: vale l'open
     a('a7', 's7', 'scadenza', 'Open Mese', -27, 3),
     a('a8', 's8', 'scadenza', 'Annuale', -100, 265),
     a('a9', 's9', 'scadenza', 'Open Mese', 4, 34),

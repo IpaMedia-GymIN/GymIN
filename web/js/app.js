@@ -5,6 +5,7 @@ import {
   schedaPrivacyHtml, storicoHtml, informativaHtml, moduloSocioHtml, privacyFromRow,
 } from './privacy.js?v=__BUILD__';
 import { initImporta, renderImporta, contaDaVerificare } from './importa.js?v=__BUILD__';
+import { SENZA_SCADENZA } from './importlogic.js?v=__BUILD__';
 
 const $ = (s, r = document) => r.querySelector(s);
 const euro = (n) => '€ ' + Math.round(n).toLocaleString('it-IT');
@@ -547,11 +548,12 @@ async function insertAbbonamento(supa, socioId, plan, start, end, metodo = 'cont
   if (planErr) throw planErr;
   if (!planRow) throw new Error(`Piano non trovato in database: ${plan.name}`);
 
+  // carnet (a ingressi): nessuna scadenza, vale da oggi finché ha ingressi (31/12/2999 = "senza scadenza", come l'import)
   const { data: ab, error: abbErr } = await supa.from('abbonamenti').insert({
     socio_id: socioId,
     piano_id: planRow.id,
-    data_inizio: start.toISOString().slice(0, 10),
-    data_scadenza: end.toISOString().slice(0, 10),
+    data_inizio: plan.entrate ? ymd(new Date()) : start.toISOString().slice(0, 10),
+    data_scadenza: plan.entrate ? SENZA_SCADENZA : end.toISOString().slice(0, 10),
     entrate_residue: plan.entrate ? Number(plan.entrate) : null,
     stato: 'attivo',
   }).select('id').single();
@@ -823,8 +825,8 @@ function endNotAfterCurrent(m, end) {
   toast(`La nuova scadenza deve essere successiva a quella attuale (${fmtDate(m.end)})`, 'warn');
   return true;
 }
-// i carnet importati senza scadenza (31/12/2999) si rinnovano da oggi
-function renewBase(m) { const t = new Date(); t.setHours(0, 0, 0, 0); return new Date(m.end) >= t && new Date(m.end).getFullYear() < 2900 ? new Date(m.end) : t; }
+// i carnet (a ingressi) non hanno scadenza: si rinnovano da oggi
+function renewBase(m) { const t = new Date(); t.setHours(0, 0, 0, 0); return !m.plan.entrate && new Date(m.end) >= t ? new Date(m.end) : t; }
 function openRinnovoModal(sid) {
   const m = DATA.members.find((x) => x.sid === sid); if (!m) return;
   renewSid = sid;
@@ -855,14 +857,14 @@ async function applyRenewal(m, plan, sendRicevuta, metodo = 'contanti', importo 
   }
   payCache = null;
   m.plan = { name: plan.name, price: plan.price, mcost: plan.mcost, dur: plan.dur, color: plan.color, entrate: plan.entrate };
-  m.end = newEnd; m.dleft = giorniTo(newEnd);
+  m.end = plan.entrate ? new Date(SENZA_SCADENZA) : newEnd; m.dleft = giorniTo(m.end);
   m.entrateResidue = plan.entrate ? plan.entrate : undefined;  // il carnet riparte pieno
   m.stato = computeStato(m);
   reminded.delete(m.sid);                       // riabilita eventuali futuri promemoria
   DATA.revenue.at(-1).value += Number(importo || 0);   // incassa la quota nel mese corrente
   recomputePlans();
   renderAll();
-  toast(`Abbonamento rinnovato · ${m.nome} → scad. ${fmtDate(newEnd)} · ${metodoLabel(metodo)}`);
+  toast(`Abbonamento rinnovato · ${m.nome} → ${plan.entrate ? `${plan.entrate} ingressi` : `scad. ${fmtDate(newEnd)}`} · ${metodoLabel(metodo)}`);
   if (sendRicevuta && m.email) {
     const { subject, html } = templates.ricevuta(m, { importo });
     const mail = await sendMail({ tipo: 'ricevuta', tipoLabel: 'Ricevuta', member: m, subject, html });
