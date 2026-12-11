@@ -37,16 +37,31 @@
     { "nome": "non ancora attivo", "oggi": "2026-10-06",
       "abbonamenti": [{ "id": "a1", "tipo": "scadenza", "piano": "Open Mese", "data_inizio": "2026-10-10", "data_scadenza": "2026-11-10", "residuo": null }],
       "atteso": { "esito": "negato", "motivo_codice": "non_ancora_attivo", "motivo": "Abbonamento valido dal 10/10" } },
-    { "nome": "priorità: scadenza batte carnet (non consuma)", "oggi": "2026-10-06",
+    { "nome": "priorità: vale il più recente (open iniziato dopo il carnet)", "oggi": "2026-10-06",
       "abbonamenti": [
         { "id": "c1", "tipo": "ingressi", "piano": "Carnet 10", "data_inizio": "2026-09-01", "data_scadenza": "2026-10-08", "residuo": 3 },
         { "id": "a1", "tipo": "scadenza", "piano": "Open Mese", "data_inizio": "2026-09-20", "data_scadenza": "2026-10-20", "residuo": null }],
       "atteso": { "esito": "ok", "abbonamento_id": "a1", "tipo": "scadenza", "residuo_dopo": null } },
-    { "nome": "priorità: due carnet, scala il più vecchio", "oggi": "2026-10-06",
+    { "nome": "priorità: due carnet, scala il più recente", "oggi": "2026-10-06",
       "abbonamenti": [
         { "id": "c2", "tipo": "ingressi", "piano": "Carnet 10", "data_inizio": "2026-09-01", "data_scadenza": "2027-03-01", "residuo": 8 },
         { "id": "c1", "tipo": "ingressi", "piano": "Carnet 5", "data_inizio": "2026-08-01", "data_scadenza": "2026-11-01", "residuo": 2 }],
-      "atteso": { "esito": "ok", "abbonamento_id": "c1", "residuo_prima": 2, "residuo_dopo": 1 } },
+      "atteso": { "esito": "ok", "abbonamento_id": "c2", "residuo_prima": 8, "residuo_dopo": 7 } },
+    { "nome": "ultimo creato: carnet aggiunto a un open ancora valido -> scala il carnet", "oggi": "2026-12-11",
+      "abbonamenti": [
+        { "id": "a1", "tipo": "scadenza", "piano": "Open", "data_inizio": "2026-12-10", "data_scadenza": "2027-06-10", "creato_il": "2026-12-01T10:00:00+00:00", "residuo": null },
+        { "id": "c1", "tipo": "ingressi", "piano": "10 ingressi", "data_inizio": "2026-12-10", "data_scadenza": "2999-12-31", "creato_il": "2026-12-10T18:00:00+00:00", "residuo": 10 }],
+      "atteso": { "esito": "ok", "abbonamento_id": "c1", "tipo": "ingressi", "residuo_prima": 10, "residuo_dopo": 9 } },
+    { "nome": "ultimo creato: open aggiunto dopo un carnet -> non scala", "oggi": "2026-12-11",
+      "abbonamenti": [
+        { "id": "c1", "tipo": "ingressi", "piano": "10 ingressi", "data_inizio": "2026-12-01", "data_scadenza": "2999-12-31", "creato_il": "2026-12-01T10:00:00+00:00", "residuo": 6 },
+        { "id": "a1", "tipo": "scadenza", "piano": "Open", "data_inizio": "2026-12-01", "data_scadenza": "2027-01-10", "creato_il": "2026-12-10T18:00:00+00:00", "residuo": null }],
+      "atteso": { "esito": "ok", "abbonamento_id": "a1", "tipo": "scadenza", "residuo_dopo": null } },
+    { "nome": "ultimo creato: carnet esaurito, vale l'open precedente ancora valido", "oggi": "2026-12-11",
+      "abbonamenti": [
+        { "id": "a1", "tipo": "scadenza", "piano": "Open", "data_inizio": "2026-12-01", "data_scadenza": "2027-01-10", "creato_il": "2026-12-01T10:00:00+00:00", "residuo": null },
+        { "id": "c1", "tipo": "ingressi", "piano": "10 ingressi", "data_inizio": "2026-12-05", "data_scadenza": "2999-12-31", "creato_il": "2026-12-05T10:00:00+00:00", "residuo": 0 }],
+      "atteso": { "esito": "ok", "abbonamento_id": "a1" } },
     { "nome": "priorità: carnet esaurito ignorato se c'è un altro carnet valido", "oggi": "2026-10-06",
       "abbonamenti": [
         { "id": "c1", "tipo": "ingressi", "piano": "Carnet 5", "data_inizio": "2026-08-01", "data_scadenza": "2026-10-10", "residuo": 0 },
@@ -57,11 +72,11 @@
         { "id": "a0", "tipo": "scadenza", "piano": "Open Mese", "data_inizio": "2026-08-01", "data_scadenza": "2026-08-31", "residuo": null },
         { "id": "a1", "tipo": "scadenza", "piano": "Trimestrale", "data_inizio": "2026-09-01", "data_scadenza": "2026-11-30", "residuo": null }],
       "atteso": { "esito": "ok", "abbonamento_id": "a1", "giorni_rimasti": 55 } },
-    { "nome": "priorità: due a scadenza, quella che dura di più", "oggi": "2026-10-06",
+    { "nome": "priorità: due a scadenza, il più recente", "oggi": "2026-10-06",
       "abbonamenti": [
         { "id": "a1", "tipo": "scadenza", "piano": "Open Mese", "data_inizio": "2026-09-20", "data_scadenza": "2026-10-20", "residuo": null },
         { "id": "a2", "tipo": "scadenza", "piano": "Annuale", "data_inizio": "2026-01-01", "data_scadenza": "2026-12-31", "residuo": null }],
-      "atteso": { "esito": "ok", "abbonamento_id": "a2" } },
+      "atteso": { "esito": "ok", "abbonamento_id": "a1" } },
     { "nome": "esauriti ha priorità su non ancora attivo", "oggi": "2026-10-06",
       "abbonamenti": [
         { "id": "c1", "tipo": "ingressi", "piano": "Carnet 5", "data_inizio": "2026-08-01", "data_scadenza": "2026-12-31", "residuo": 0 },

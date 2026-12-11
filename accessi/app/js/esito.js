@@ -57,20 +57,19 @@ const valido = (a, oggi) => (a.tipo === 'ingressi'
   ? (a.residuo ?? 0) > 0
   : a.data_inizio <= oggi && oggi <= a.data_scadenza);
 
-// ordine di priorità: 'scadenza' prima (non consuma nulla, quella che dura di più),
-// poi il carnet più vecchio (data_inizio); a parità id
+// priorità: l'abbonamento valido creato per ULTIMO (creato_il), anche se è un carnet e c'è un open valido;
+// senza creato_il vale data_inizio più recente; a parità id
+const ts = (v) => (v ? Date.parse(v) : -Infinity);
 function confronta(a, b) {
-  if (a.tipo !== b.tipo) return a.tipo === 'scadenza' ? -1 : 1;
-  const ka = a.tipo === 'scadenza' ? -giorno(a.data_scadenza) : 0;
-  const kb = b.tipo === 'scadenza' ? -giorno(b.data_scadenza) : 0;
-  if (ka !== kb) return ka - kb;
-  if (a.data_inizio !== b.data_inizio) return a.data_inizio < b.data_inizio ? -1 : 1;
+  const ca = ts(a.creato_il), cb = ts(b.creato_il);
+  if (ca !== cb) return cb - ca;
+  if (a.data_inizio !== b.data_inizio) return a.data_inizio > b.data_inizio ? -1 : 1;
   return String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0;
 }
 
 /**
  * Decide l'esito sugli abbonamenti (non archiviati) di un socio.
- * @param {Array<{id, tipo:'scadenza'|'ingressi', piano, data_inizio, data_scadenza, residuo}>} abbonamenti
+ * @param {Array<{id, tipo:'scadenza'|'ingressi', piano, data_inizio, data_scadenza, creato_il, residuo}>} abbonamenti
  * @param {string} oggi 'YYYY-MM-DD'
  */
 export function decidiAbbonamenti(abbonamenti, oggi) {

@@ -309,7 +309,7 @@ async function tutte(crea, passo = 1000) {
 export const abbonamentoPerRegole = (a) => {
   const carnet = (a.piano?.entrate || 0) > 0;
   return { id: a.id, socio_id: a.socio_id, tipo: carnet ? 'ingressi' : 'scadenza', piano: a.piano?.nome ?? null,
-    data_inizio: a.data_inizio, data_scadenza: a.data_scadenza, residuo: carnet ? (a.entrate_residue ?? 0) : null };
+    data_inizio: a.data_inizio, data_scadenza: a.data_scadenza, creato_il: a.creato_il ?? null, residuo: carnet ? (a.entrate_residue ?? 0) : null };
 };
 
 export function creaDataLayerGestione(supa) {
@@ -327,7 +327,7 @@ export function creaDataLayerGestione(supa) {
     async sociValidiSenzaTessera(soci, tessere) {
       const oggi = oggiRoma();
       const abbs = await tutte(() => supa.from('abbonamenti')
-        .select('id,socio_id,data_inizio,data_scadenza,entrate_residue,stato,piano:piani(nome,entrate)')
+        .select('id,socio_id,data_inizio,data_scadenza,creato_il,entrate_residue,stato,piano:piani(nome,entrate)')
         .or(`data_scadenza.gte.${oggi},entrate_residue.gt.0`).neq('stato', 'archiviato'));
       const conTessera = new Set(tessere.filter((t) => t.attiva).map((t) => t.socio_id));
       const perSocio = new Map();

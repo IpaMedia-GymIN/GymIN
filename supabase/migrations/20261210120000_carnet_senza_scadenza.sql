@@ -1,7 +1,8 @@
 -- Carnet (piani a ingressi) SENZA scadenza: contano solo gli ingressi residui.
 -- Il terminale non guarda data_inizio/data_scadenza per i carnet (gemella di decidiAbbonamenti() in
 -- accessi/app/js/esito.js, casi condivisi in accessi/test/casi-esito.json).
--- Priorità: abbonamento a tempo valido (non consuma), poi il carnet più vecchio con ingressi residui.
+-- Priorità (decisione Loris 11/12): fra gli abbonamenti validi conta l'ULTIMO creato (creato_il), anche se è un
+-- carnet e c'è ancora un open valido. Se l'ultimo carnet è esaurito, vale il precedente ancora valido.
 create or replace function accessi_decidi(p_abbonamenti jsonb, p_oggi date) returns jsonb
 language plpgsql immutable set search_path = public as $$
 declare
@@ -13,9 +14,8 @@ begin
   from jsonb_array_elements(coalesce(p_abbonamenti, '[]'::jsonb)) x
   where (x->>'tipo' = 'scadenza' and (x->>'data_inizio')::date <= p_oggi and p_oggi <= (x->>'data_scadenza')::date)
      or (x->>'tipo' = 'ingressi' and coalesce((x->>'residuo')::int, 0) > 0)
-  order by (x->>'tipo' = 'scadenza') desc,
-           case when x->>'tipo' = 'scadenza' then (date '2000-01-01' - (x->>'data_scadenza')::date) else 0 end,
-           (x->>'data_inizio')::date,
+  order by nullif(x->>'creato_il', '')::timestamptz desc nulls last,
+           (x->>'data_inizio')::date desc,
            x->>'id'
   limit 1;
 
@@ -78,7 +78,7 @@ begin
       select jsonb_agg(jsonb_build_object(
                'id', a.id, 'socio_id', a.socio_id,
                'tipo', case when coalesce(p.entrate, 0) > 0 then 'ingressi' else 'scadenza' end,
-               'piano', p.nome, 'data_inizio', a.data_inizio, 'data_scadenza', a.data_scadenza,
+               'piano', p.nome, 'data_inizio', a.data_inizio, 'data_scadenza', a.data_scadenza, 'creato_il', a.creato_il,
                'residuo', case when coalesce(p.entrate, 0) > 0 then coalesce(a.entrate_residue, 0) end)
              order by a.id)
       from abbonamenti a join piani p on p.id = a.piano_id
@@ -94,3 +94,19 @@ begin
   end if;
   return v_dati || jsonb_build_object('invariato', false, 'versione', v_ver, 'ora_server', now());
 end $$;
+
+-- Abbonamenti (non archiviati) di un socio nel formato di accessi_decidi, con creato_il per la priorità
+create or replace function accessi_abbonamenti_socio(p_socio uuid) returns jsonb
+language sql stable set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id', a.id,
+           'tipo', case when coalesce(p.entrate, 0) > 0 then 'ingressi' else 'scadenza' end,
+           'piano', p.nome,
+           'data_inizio', a.data_inizio,
+           'data_scadenza', a.data_scadenza,
+           'creato_il', a.creato_il,
+           'residuo', case when coalesce(p.entrate, 0) > 0 then coalesce(a.entrate_residue, 0) end)
+         order by a.data_scadenza), '[]'::jsonb)
+  from abbonamenti a join piani p on p.id = a.piano_id
+  where a.socio_id = p_socio and a.stato is distinct from 'archiviato'
+$$;
