@@ -68,6 +68,6 @@ jobs:
         env: { DB: "${{ secrets.MIGRA_OLD_DB_URL }}" }
         run: psql -X -v ON_ERROR_STOP=1 -f verifica.sql "$DB"
 
-      - name: GymIN produzione
-        env: { DB: "${{ secrets.MIGRA_PROD_DB_URL }}" }
+      - name: GymIN nuovo progetto
+        env: { DB: "${{ secrets.MIGRA_NEW_DB_URL }}" }
         run: psql -X -v ON_ERROR_STOP=1 -f verifica.sql "$DB"
